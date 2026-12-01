@@ -1,5 +1,6 @@
 """Tests for the helper scripts. Run from the repo root: python3 -m unittest discover tests"""
 
+import importlib.util
 import os
 import re
 import subprocess
@@ -77,7 +78,8 @@ def golden_cases():
 
 class OverlapTest(unittest.TestCase):
     """Golden tests for overlap.py. To add a case, drop a .md file in tests/fixtures/orthogonality/,
-    run with UPDATE_GOLDEN=1 to write its .out file, and read the .out before committing it."""
+    run once with UPDATE_GOLDEN=1 to write its .out file (that run fails on purpose), read the .out,
+    then re-run without it."""
 
     def check(self, data):
         with tempfile.NamedTemporaryFile("wb", suffix=".md", delete=False) as f:
@@ -90,6 +92,7 @@ class OverlapTest(unittest.TestCase):
                 got = run(OVERLAP, md)
                 if os.environ.get("UPDATE_GOLDEN"):
                     out.write_text(got.stdout, encoding="utf-8")
+                    self.fail(f"wrote {out.name}: review it with git diff, then re-run without UPDATE_GOLDEN")
                 self.assertTrue(out.exists(), f"no expected output; run with UPDATE_GOLDEN=1 and review {out.name}")
                 self.assertEqual(got.stdout, out.read_text(encoding="utf-8"))
                 warned = "\nWARN " in "\n" + got.stdout
@@ -123,16 +126,39 @@ class OverlapTest(unittest.TestCase):
         self.assertEqual(out.returncode, 2, out.stdout)
 
 
+class OrthogonalityDocsTest(unittest.TestCase):
+    def test_every_finding_is_documented(self):
+        spec = importlib.util.spec_from_file_location("overlap", OVERLAP)
+        overlap = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(overlap)
+        doc = (ROOT / "docs" / "check-orthogonality.md").read_text(encoding="utf-8")
+        for kind, (severity, _) in overlap.KINDS.items():
+            self.assertIn(f"| `{kind}` | {severity} |", doc, kind)
+
+    def test_every_finding_has_a_fixture(self):
+        expected = (FIXTURES / "every-kind.out").read_text(encoding="utf-8")
+        doc = (ROOT / "docs" / "check-orthogonality.md").read_text(encoding="utf-8")
+        for kind in re.findall(r"^\| `([a-z-]+)` \|", doc, re.MULTILINE):
+            self.assertIn(f" {kind}: ", expected, kind)
+
+
 class SkillReferenceTest(unittest.TestCase):
     """Renaming or removing a skill must not leave dangling references."""
 
-    DOCS = [ROOT / "README.md", ROOT / ".github" / "copilot-instructions.md", *ROOT.glob("skills/*/*.md")]
+    DOCS = [ROOT / "README.md", ROOT / "ONTOLOGY.md", ROOT / ".github" / "copilot-instructions.md",
+            *ROOT.glob("skills/*/*.md"), *ROOT.glob("docs/*.md"), *ROOT.glob("examples/*/*.md")]
+    REFERENCES = [
+        r"`([a-z][a-z0-9-]+)` (?:skill|does|first|hands|runs|checks)",  # "the `x` skill", "as `x` does"
+        r"\b(?:Run|run|with|to) `([a-z]+-[a-z0-9-]+)`",  # "Run `x` first", "hand over to `x`"
+        r"(?<![\w-])skills/([a-z0-9-]+)/",  # paths and links from the repo root
+        r"\.\./([a-z0-9-]+)/SKILL\.md",  # links between skills
+    ]
 
     def test_referenced_skills_exist(self):
         skills = {p.name for p in (ROOT / "skills").iterdir() if p.is_dir()}
         for doc in self.DOCS:
             text = doc.read_text(encoding="utf-8")
-            for name in re.findall(r"`([a-z][a-z0-9-]+)` skill", text) + re.findall(r"(?<![\w-])skills/([a-z0-9-]+)/", text):
+            for name in [n for pattern in self.REFERENCES for n in re.findall(pattern, text)]:
                 with self.subTest(doc=doc.relative_to(ROOT), skill=name):
                     self.assertIn(name, skills)
 

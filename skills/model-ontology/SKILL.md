@@ -24,5 +24,5 @@ Build `ONTOLOGY.md` at the repo root so other skills can resolve terms and apply
 - An Action's Effects list every change it makes. Nothing else changes.
 - No two Actions make the same change. A shortcut that only chains other Actions is kept only as an accepted overlap (see `check-orthogonality`).
 - No Property restates another (a `merged` flag beside `state: merged`).
-- Each word on an _Avoid_ list points to one entry. Qualify it if two entries need it, for example "bug (when it means a crash report)".
+- Each word on an _Avoid_ list points to one entry of its kind. Qualify it if two need it, for example "bug (when it means a crash report)". A noun and its verb may share one (Label and Label Issue both avoid "tag").
 - Keep definitions to one sentence. Put examples in Flagged ambiguities, not in the definition.

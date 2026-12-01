@@ -6,7 +6,7 @@
 - `apply-action` now lists a scripted change's side effects and settles them before its preview.
 - `model-ontology` checks its draft for overlaps, and its Rules for entries cover shared changes, duplicated Properties and shared Avoid words. The template no longer shows a Property that should be a Link Type.
 - Add golden-file tests for `overlap.py`, tests that every referenced skill exists and is in the README, and the `examples/orthogonality-drill/` session for testing the skills in Copilot.
-- Add an audio walkthrough of the new skill in `audio/`.
+- Add a guide, `docs/check-orthogonality.md`, and an audio story about the skill in `audio/`.
 
 ## 0.3.0 (2026-11-15)
 

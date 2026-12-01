@@ -4,7 +4,7 @@ WARN  composite: 'Triage Issue' only repeats Assign Issue + Label Issue
       fix: Drop it and chain the parts, or keep it with an 'Accepted overlap:' bullet.
 WARN  derived-property: Issue.closed restates Issue.state = closed
       fix: Drop the copy and filter on the original Property.
-WARN  duplicate-entry: 'Issue' is defined twice (as object type and object type)
+WARN  duplicate-entry: 'Issue' is defined more than once
       fix: Merge the two entries, or rename one and add the old name to its Avoid list.
 WARN  foreign-effect: 'Rename Person' acts on Issue but changes Person.login
       fix: Move the change to an Action Type on that Object, or change 'Acts on'.

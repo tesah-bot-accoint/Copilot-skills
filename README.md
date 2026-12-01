@@ -58,7 +58,7 @@ The helper scripts need Python 3 (standard library only). Without Python, the sk
 | [remember](./skills/remember/SKILL.md) | Records facts, preferences, corrections and working patterns in `MEMORY.md`, and refreshes entries each time they prove useful. |
 | [consolidate-memory](./skills/consolidate-memory/SKILL.md) | Scores memory on a forgetting curve, drops what has faded, merges duplicates, and proposes long-lived entries for the ontology. |
 | [vet-skill](./skills/vet-skill/SKILL.md) | Quarantines and scans an outside skill for prompt injection and risky capabilities, and installs it only after you approve. |
-| [check-orthogonality](./skills/check-orthogonality/SKILL.md) | Audits `ONTOLOGY.md` for overlaps, so each name means one thing and each Action Type makes one change, and settles each one with you. |
+| [check-orthogonality](./skills/check-orthogonality/SKILL.md) | Audits `ONTOLOGY.md` for overlaps, so each name means one thing and each Action Type makes one change, and settles each one with you. Guide: [docs/check-orthogonality.md](./docs/check-orthogonality.md). |
 | [tone-mode](./skills/tone-mode/SKILL.md) | Switches between focused, exploratory, careful and default modes that set how terse, curious and cautious Copilot is. |
 
 ## The forgetting curve
@@ -89,6 +89,8 @@ python3 skills/consolidate-memory/score.py examples/issue-tracker/MEMORY.md --to
 skills/<name>/SKILL.md          the skills, plus templates and helper scripts
 examples/issue-tracker/         a worked ONTOLOGY.md and MEMORY.md
 examples/orthogonality-drill/   an ontology with planted overlaps, and a drill for Copilot
+docs/                           guides to individual skills
+audio/                          an audio story about check-orthogonality
 ONTOLOGY.md                     this repo's own ontology (the plugin uses its own method)
 tests/                          tests for the helper scripts
 ```

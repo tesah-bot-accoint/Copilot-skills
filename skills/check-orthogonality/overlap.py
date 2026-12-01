@@ -29,7 +29,9 @@ KINDS = {
     "unknown-section": ("note", "Use the section names Object Types, Link Types, Action Types and Flagged ambiguities."),
 }
 SECTIONS = {"object types", "link types", "action types", "flagged ambiguities"}
-ACCEPTED = re.compile(r"^[-*]\s+accepted overlaps?:", re.IGNORECASE)
+ACCEPTED = re.compile(r"^\s*[-*]\s+\**accepted overlaps?:", re.IGNORECASE)
+ADD_VERBS = r"adds?|creates?|attach(?:es)?|sets?"
+REMOVE_VERBS = r"removes?|deletes?|drops?|clears?|unlinks?|detach(?:es)?"
 FIELD = re.compile(r"^[-*]\s+\**([A-Za-z ]+?)\**:\**\s*(.*)$")
 PROPERTY = re.compile(r"`(\w+)`\s*(?:\(([^)]*)\))?")
 
@@ -73,7 +75,7 @@ def avoid_list(value):
 
 def resolve_object(text, objects):
     """'Issues', 'issue (open ones)' -> 'Issue'; None if it names no Object Type."""
-    text = strip_parens(text).strip().lower()
+    text = re.sub(r"^(an?|the|each|every|one)\s+", "", strip_parens(text).strip().lower())
     for name in objects:
         if text in (name.lower(), name.lower() + "s"):
             return name
@@ -118,35 +120,44 @@ def parse(text):
     return onto
 
 
+# ---------- reading Effects: turns an Effects sentence into the changes it makes ----------
+
+def direction(before):
+    """'add' or 'remove', from the last add or remove verb before a Link in its clause."""
+    verbs = re.findall(rf"\b({ADD_VERBS}|{REMOVE_VERBS})\b", before, re.IGNORECASE)
+    return "remove" if verbs and re.fullmatch(REMOVE_VERBS, verbs[-1], re.IGNORECASE) else "add"
+
+
 def footprint(act, onto):
     """What an Action Type's Effects change: keys like 'Issue.state=closed', 'link tagged-with', 'Issue (create)'.
     Also returns Properties of other Object Types it changes."""
     effects, home = act["effects"], act["acts_on"]
-    own = onto["objects"].get(home, {}).get("properties", {})
+    if home is None:
+        return set(), []  # reported once as unknown-object
+    own = onto["objects"][home]["properties"]
     links = {l["name"].lower() for l in onto["links"]}
     keys, foreign = set(), []
-    for m in re.finditer(r"`([^`]+)`(?:\s+to\s+`?([\w-]+))?", effects):
-        token, value = m[1], m[2]
-        before = effects[: m.start()]
-        owner = next((o for o in onto["objects"] if o != home and re.search(rf"{re.escape(o)}'s\s*$", before)), None)
-        if token.lower() in links:
-            keys.add(f"link {token}")  # direction unknown when named in backticks
-        elif token in own and not owner:
-            keys.add(f"{home}.{token}" + (f"={value.lower()}" if value else ""))
-        else:
-            owners = [owner] if owner else [o for o, obj in onto["objects"].items() if token in obj["properties"]]
-            if owners and owners != [home]:
-                foreign.append((token, owners))
     for clause in re.split(r"[;.]", effects):
-        removes = re.search(r"\b(removes?|deletes?|drops?|clears?)\b", clause, re.IGNORECASE)
+        for m in re.finditer(r"`([^`]+)`(?:\s*(?:to|=)\s*`?([\w-]+)`?(\s+or\b)?)?", clause):
+            token, value, either = m[1], m[2], m[3]
+            before = clause[: m.start()]
+            owner = next((o for o in onto["objects"]
+                          if o != home and re.search(rf"{re.escape(o)}[\u2019']s\s*$", before, re.IGNORECASE)), None)
+            if token.lower() in links:
+                keys.add(f"link {token} ({direction(before)})")
+            elif token in own and not owner:
+                keys.add(f"{home}.{token}" + (f"={value.lower()}" if value and not either else ""))
+            else:
+                owners = [owner] if owner else [o for o, obj in onto["objects"].items() if token in obj["properties"]]
+                if owners and owners != [home]:
+                    foreign.append((token, owners))
         for link in onto["links"]:
-            if re.search(rf"(?<!\w){re.escape(link['name'])}\s+links?\b", clause, re.IGNORECASE):
-                keys.add(f"link {link['name']} ({'remove' if removes else 'add'})")
-    subject = home or "?"
+            for m in re.finditer(rf"(?<!\w){re.escape(link['name'])}\s+links?\b", clause, re.IGNORECASE):
+                keys.add(f"link {link['name']} ({direction(clause[: m.start()])})")
     if re.search(r"\bcreates?\b(?![^;.]*\blinks?\b)", effects, re.IGNORECASE):
-        keys.add(f"{subject} (create)")
-    if home and re.search(rf"\b(deletes?|removes?)\s+(the\s+|an?\s+|this\s+)?{re.escape(home)}\b", effects, re.IGNORECASE):
-        keys.add(f"{subject} (delete)")
+        keys.add(f"{home} (create)")
+    if re.search(rf"\b(deletes?|removes?)\s+(the\s+|an?\s+|this\s+)?{re.escape(home)}\b", effects, re.IGNORECASE):
+        keys.add(f"{home} (delete)")
     return keys, foreign
 
 
@@ -158,9 +169,9 @@ def duplicates(onto):
     for e in onto["entries"]:
         key = e["name"].lower()
         if key in seen:
-            yield "duplicate-entry", {e["name"]}, f"'{e['name']}' is defined twice (as {seen[key]} and {e['kind']} type)"
+            yield "duplicate-entry", {e["name"]}, f"'{e['name']}' is defined more than once"
         else:
-            seen[key] = f"{e['kind']} type"
+            seen[key] = True
 
 
 @check
@@ -225,7 +236,11 @@ def effects(onto):
 
     parts_of = {}
     for name, keys in prints.items():
-        parts = [o for o, k in prints.items() if o != name and k and k <= keys and k != keys]
+        parts, seen = [], set()
+        for other, k in prints.items():  # one Action Type per distinct change, first in file order
+            if other != name and k and k <= keys and k != keys and frozenset(k) not in seen:
+                parts.append(other)
+                seen.add(frozenset(k))
         if len(keys) >= 2 and len(parts) >= 2 and set().union(*(prints[p] for p in parts)) == keys:
             parts_of[name] = parts
             yield "composite", {name, *parts}, f"'{name}' only repeats {' + '.join(sorted(parts))}"
@@ -235,8 +250,13 @@ def effects(onto):
     for a, b in combinations(prints, 2):
         if b in parts_of.get(a, []) or a in parts_of.get(b, []):
             continue  # already reported once as a composite
-        for key in sorted(prints[a] & prints[b]):
+        for key in sorted(k for k in prints[a] if any(same_change(k, j) for j in prints[b])):
             yield "shared-effect", {a, b}, f"'{a}' and '{b}' both change {key}"
+
+
+def same_change(a, b):
+    """'Issue.priority' (any value) is the same change as 'Issue.priority=high'."""
+    return a == b or a.split("=")[0] == b or b.split("=")[0] == a
 
 
 # ---------- running ----------
