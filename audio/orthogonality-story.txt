@@ -1,0 +1,47 @@
+The orthogonality skill. A short story.
+
+Priya maintains a small project that tracks its work in GitHub Issues. Her Copilot plugin keeps an ontology file: a short list of the things in her project, the links between them, and the actions that are allowed to change them.
+
+Over one busy month, Copilot helped her add two new actions.
+
+The first was called Archive Issue. It closed an issue, and it also added a label called archived.
+
+The second was called Triage Issue. It added a label, and it assigned the issue to a person.
+
+Both seemed handy at the time.
+
+One morning, Priya asked Copilot: Check the ontology for orthogonality.
+
+Orthogonal means independent. Two things are orthogonal when changing one doesn't affect the other. Like two lines at right angles, they share nothing.
+
+Copilot read the ontology and replied.
+
+I found three overlaps.
+
+One. Archive Issue and Close Issue both close the issue. And the word archive is already on Close Issue's list of words to avoid, so the new name contradicts the ontology.
+
+Two. Triage Issue is just Label Issue followed by Assign Issue. It adds nothing new.
+
+Three. Archive Issue changes two separate things at once: the issue's state, and its labels.
+
+Here is my first question. Should Archive Issue become Close Issue, with the reason not planned, followed by Label Issue, archived? That's what I recommend.
+
+Priya said yes.
+
+Copilot showed her the exact lines it would remove from the ontology, and it waited. Nothing changed until she approved it.
+
+For Triage Issue, Priya decided she liked having a shortcut. So Copilot wrote it down as a settled question: Triage is a shortcut for Label Issue followed by Assign Issue, not a separate kind of change. The check would never raise it again.
+
+A week later, Priya was in a hurry. She typed: Close the stale tickets.
+
+Copilot knew that tickets meant issues, and that stale meant issues with the stale label. It planned to run Close Issue.
+
+But before it did anything, the orthogonality check looked at the helper script Priya had written. That script also removed everyone assigned to those issues. Close Issue doesn't say it does that.
+
+So Copilot stopped and asked: This would also remove the assignees, which Close Issue doesn't list as an effect. Should I drop that part, or propose a new action called Unassign Issue?
+
+Priya smiled. That was exactly the kind of surprise she didn't want to find out about later.
+
+And that is what the skill gives you. Each action does one thing. Each idea has one name. And any side effect gets said out loud, before it happens, instead of slipping through.
+
+The end.
