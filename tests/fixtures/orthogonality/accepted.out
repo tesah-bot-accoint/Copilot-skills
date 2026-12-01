@@ -1,0 +1,7 @@
+WARN  derived-property: Issue.closed restates Issue.state = closed
+      fix: Drop the copy and filter on the original Property.
+WARN  shared-effect: 'Label Issue' and 'Tag Issue' both change link tagged-with (add)
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+WARN  shared-effect: 'Tag Issue' and 'Triage Issue' both change link tagged-with (add)
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+Checked 2 Object Type(s), 2 Link Type(s), 4 Action Type(s): 3 warning(s), 0 note(s), 1 accepted.

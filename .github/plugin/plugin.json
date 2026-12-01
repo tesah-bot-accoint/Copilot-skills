@@ -1,7 +1,7 @@
 {
   "name": "ontology",
   "version": "0.3.0",
-  "description": "Neurosymbolic skills for Copilot: resolve terms against a Palantir-style ONTOLOGY.md, change things only through declared Action Types, keep a decaying MEMORY.md that consolidates into the ontology, vet outside skills, and switch tone modes.",
+  "description": "Neurosymbolic skills for Copilot: resolve terms against a Palantir-style ONTOLOGY.md, change things only through declared Action Types, keep a decaying MEMORY.md that consolidates into the ontology, check the ontology for orthogonality, vet outside skills, and switch tone modes.",
   "author": {
     "name": "tesah-bot-accoint"
   },
@@ -11,7 +11,8 @@
     "neurosymbolic",
     "memory",
     "glossary",
-    "palantir"
+    "palantir",
+    "orthogonality"
   ],
   "skills": "skills/",
   "license": "MIT",
