@@ -4,8 +4,6 @@ Two things are orthogonal when changing one doesn't affect the other. For a proj
 
 The design follows three ideas from _The Pragmatic Programmer_ (Hunt and Thomas): **orthogonality** (eliminate effects between unrelated things), **DRY** (every piece of knowledge has one authoritative home) and **ETC** (keep things easy to change). The skill was reviewed against all three.
 
-Prefer listening? There's a short [audio story](../audio/orthogonality-story.mp3) ([script](../audio/orthogonality-story.txt)) about using it.
-
 ## Where it runs
 
 | When | Skill | What happens |

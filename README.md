@@ -90,7 +90,6 @@ skills/<name>/SKILL.md          the skills, plus templates and helper scripts
 examples/issue-tracker/         a worked ONTOLOGY.md and MEMORY.md
 examples/orthogonality-drill/   an ontology with planted overlaps, and a drill for Copilot
 docs/                           guides to individual skills
-audio/                          an audio story about check-orthogonality
 ONTOLOGY.md                     this repo's own ontology (the plugin uses its own method)
 tests/                          tests for the helper scripts
 ```
