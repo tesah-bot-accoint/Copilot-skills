@@ -14,7 +14,8 @@ Build `ONTOLOGY.md` at the repo root so other skills can resolve terms and apply
 3. **Then Link Types.** For each pair of Object Types that relate, name the link as a verb read from the From side, and give its cardinality.
 4. **Then Action Types.** For each way the project changes Objects, record Acts on, Parameters, Submission criteria and Effects. Name actions as verb plus Object Type (for example "Close Issue").
 5. **Interview one question at a time.** When a definition or boundary is unclear, ask one question, name the options and give your recommendation. Watch for one word covering two concepts: split it into two entries and add a line under **Flagged ambiguities**.
-6. **Show the diff** of `ONTOLOGY.md` before writing it, and write only after the user agrees.
+6. **Check for overlaps** with the `check-orthogonality` skill, and raise anything it finds in the interview.
+7. **Show the diff** of `ONTOLOGY.md` before writing it, and write only after the user agrees.
 
 ## Rules for entries
 

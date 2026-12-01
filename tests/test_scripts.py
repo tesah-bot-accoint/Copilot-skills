@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCORE = ROOT / "skills" / "consolidate-memory" / "score.py"
 SCAN = ROOT / "skills" / "vet-skill" / "scan.py"
+OVERLAP = ROOT / "skills" / "check-orthogonality" / "overlap.py"
 
 
 def run(*args):
@@ -59,6 +60,82 @@ class ScanTest(unittest.TestCase):
 
     def test_bad_path_is_usage_error(self):
         self.assertEqual(run(SCAN, "/no/such/path").returncode, 2)
+
+
+ISSUE_ONTOLOGY = """## Object Types
+
+### Issue
+- Primary key: `number`
+- Properties: `state` (open | closed), `closed` (boolean), `label` (string)
+- Avoid: ticket
+
+### Label
+- Primary key: `name`
+- Avoid: tag
+
+## Link Types
+
+| Link | From | To | Cardinality |
+| --- | --- | --- | --- |
+| tagged-with | Issue | Label | many-to-many |
+| assigned-to | Issue | Person | many-to-many |
+
+## Action Types
+
+### Close Issue
+- Acts on: Issue
+- Effects: sets `state` to closed
+- Avoid: archive
+
+### Label Issue
+- Acts on: Issue
+- Effects: adds a tagged-with link
+
+### Assign Issue
+- Acts on: Issue
+- Effects: adds an assigned-to link
+
+### Archive Issue
+- Acts on: Issue
+- Effects: sets `state` to closed
+
+### Triage Issue
+- Acts on: Issue
+- Effects: adds a tagged-with link and an assigned-to link
+
+## Flagged ambiguities
+
+"""
+
+
+class OverlapTest(unittest.TestCase):
+    def check(self, text):
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
+            f.write(text)
+        return run(OVERLAP, f.name)
+
+    def test_examples_are_orthogonal(self):
+        for path in (ROOT / "ONTOLOGY.md", ROOT / "examples" / "issue-tracker" / "ONTOLOGY.md"):
+            out = run(OVERLAP, path)
+            self.assertEqual(out.returncode, 0, out.stdout)
+            self.assertIn("0 warning(s)", out.stdout)
+
+    def test_overlaps_are_flagged(self):
+        out = self.check(ISSUE_ONTOLOGY)
+        self.assertEqual(out.returncode, 1)
+        for kind in ("name-collision", "shared-effect", "composite", "derived-property", "property-is-link"):
+            self.assertIn(kind, out.stdout)
+        self.assertIn("'Close Issue' and 'Archive Issue' both change Issue.state", out.stdout)
+        self.assertIn("'Triage Issue' only repeats Assign Issue + Label Issue", out.stdout)
+
+    def test_accepted_overlap_is_silenced(self):
+        accepted = ISSUE_ONTOLOGY + "- Accepted overlap: Triage Issue is Label Issue then Assign Issue.\n"
+        out = self.check(accepted)
+        self.assertNotIn("composite", out.stdout)
+        self.assertIn("1 accepted", out.stdout)
+
+    def test_missing_file_is_usage_error(self):
+        self.assertEqual(run(OVERLAP, "/no/such/ONTOLOGY.md").returncode, 2)
 
 
 if __name__ == "__main__":

@@ -18,7 +18,7 @@ Run `resolve-terms` first if the request has not yet been restated in ontology t
 3. **Select the target Objects.** State exactly which Objects the action applies to and how they were selected (filter on Properties, traversal of Link Types). Give the count.
 4. **Check submission criteria** against each target. List any Object that fails and leave it out.
 5. **Preview** in one block: the Action Type, the bound parameters, the targets and the effects that will happen. For changes that are destructive, outward-facing or touch more than a handful of Objects, wait for the user to confirm.
-6. **Apply** the effects, and only those. Something the Action Type doesn't list as an effect needs its own Action Type.
+6. **Apply** the effects, and only those. Something the Action Type doesn't list as an effect needs its own Action Type. When the change runs through a script, migration or diff, check its footprint with the `check-orthogonality` skill first.
 7. **Report** what changed, per Object, and any that were skipped and why.
 
 ## Don'ts

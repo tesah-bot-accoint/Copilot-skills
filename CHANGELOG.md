@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `check-orthogonality`: audit `ONTOLOGY.md` for overlapping names, shared or composite Action Types and duplicated Properties (`overlap.py`), and check a change for side effects beyond its Action Type's Effects.
+- Add an audio walkthrough of the new skill in `audio/`.
+
 ## 0.3.0 (2026-11-15)
 
 - Add an MIT license, tests for the helper scripts, and a CI workflow.
