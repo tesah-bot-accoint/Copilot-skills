@@ -1,5 +1,7 @@
 """Tests for the helper scripts. Run from the repo root: python3 -m unittest discover tests"""
 
+import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -62,80 +64,83 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(run(SCAN, "/no/such/path").returncode, 2)
 
 
-ISSUE_ONTOLOGY = """## Object Types
+FIXTURES = ROOT / "tests" / "fixtures" / "orthogonality"
 
-### Issue
-- Primary key: `number`
-- Properties: `state` (open | closed), `closed` (boolean), `label` (string)
-- Avoid: ticket
 
-### Label
-- Primary key: `name`
-- Avoid: tag
-
-## Link Types
-
-| Link | From | To | Cardinality |
-| --- | --- | --- | --- |
-| tagged-with | Issue | Label | many-to-many |
-| assigned-to | Issue | Person | many-to-many |
-
-## Action Types
-
-### Close Issue
-- Acts on: Issue
-- Effects: sets `state` to closed
-- Avoid: archive
-
-### Label Issue
-- Acts on: Issue
-- Effects: adds a tagged-with link
-
-### Assign Issue
-- Acts on: Issue
-- Effects: adds an assigned-to link
-
-### Archive Issue
-- Acts on: Issue
-- Effects: sets `state` to closed
-
-### Triage Issue
-- Acts on: Issue
-- Effects: adds a tagged-with link and an assigned-to link
-
-## Flagged ambiguities
-
-"""
+def golden_cases():
+    """Each fixture ONTOLOGY and each example ONTOLOGY.md, paired with its expected output file."""
+    for md in sorted(FIXTURES.glob("*.md")):
+        yield md, md.with_suffix(".out")
+    for md in sorted(ROOT.glob("examples/*/ONTOLOGY.md")):
+        yield md, FIXTURES / f"example-{md.parent.name}.out"
 
 
 class OverlapTest(unittest.TestCase):
-    def check(self, text):
-        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
-            f.write(text)
+    """Golden tests for overlap.py. To add a case, drop a .md file in tests/fixtures/orthogonality/,
+    run with UPDATE_GOLDEN=1 to write its .out file, and read the .out before committing it."""
+
+    def check(self, data):
+        with tempfile.NamedTemporaryFile("wb", suffix=".md", delete=False) as f:
+            f.write(data)
         return run(OVERLAP, f.name)
 
-    def test_examples_are_orthogonal(self):
+    def test_golden_outputs(self):
+        for md, out in golden_cases():
+            with self.subTest(case=md.relative_to(ROOT)):
+                got = run(OVERLAP, md)
+                if os.environ.get("UPDATE_GOLDEN"):
+                    out.write_text(got.stdout, encoding="utf-8")
+                self.assertTrue(out.exists(), f"no expected output; run with UPDATE_GOLDEN=1 and review {out.name}")
+                self.assertEqual(got.stdout, out.read_text(encoding="utf-8"))
+                warned = "\nWARN " in "\n" + got.stdout
+                self.assertEqual(got.returncode, 1 if warned else 0, got.stdout)
+
+    def test_shipped_ontologies_are_orthogonal(self):
         for path in (ROOT / "ONTOLOGY.md", ROOT / "examples" / "issue-tracker" / "ONTOLOGY.md"):
-            out = run(OVERLAP, path)
-            self.assertEqual(out.returncode, 0, out.stdout)
-            self.assertIn("0 warning(s)", out.stdout)
+            self.assertEqual(run(OVERLAP, path).returncode, 0, path)
 
-    def test_overlaps_are_flagged(self):
-        out = self.check(ISSUE_ONTOLOGY)
-        self.assertEqual(out.returncode, 1)
-        for kind in ("name-collision", "shared-effect", "composite", "derived-property", "property-is-link"):
-            self.assertIn(kind, out.stdout)
-        self.assertIn("'Close Issue' and 'Archive Issue' both change Issue.state", out.stdout)
-        self.assertIn("'Triage Issue' only repeats Assign Issue + Label Issue", out.stdout)
+    def test_drill_finds_the_planted_overlaps(self):
+        out = run(OVERLAP, ROOT / "examples" / "orthogonality-drill" / "ONTOLOGY.md").stdout
+        self.assertIn("'Archive Issue' only repeats Close Issue + Label Issue", out)
+        self.assertIn("'Triage Issue' only repeats Assign Issue + Label Issue", out)
+        self.assertIn("uses 'archive', which 'Close Issue' says to avoid", out)
 
-    def test_accepted_overlap_is_silenced(self):
-        accepted = ISSUE_ONTOLOGY + "- Accepted overlap: Triage Issue is Label Issue then Assign Issue.\n"
-        out = self.check(accepted)
-        self.assertNotIn("composite", out.stdout)
-        self.assertIn("1 accepted", out.stdout)
+    def test_crlf_matches_lf(self):
+        text = (FIXTURES / "every-kind.md").read_text(encoding="utf-8")
+        lf, crlf = self.check(text.encode()), self.check(text.replace("\n", "\r\n").encode())
+        self.assertEqual(lf.stdout, crlf.stdout)
 
-    def test_missing_file_is_usage_error(self):
+    def test_unreadable_input_is_usage_error(self):
+        for data in (b"", b"# Notes\n\nNothing here.\n", b"\xff\xfe## Object Types\n"):
+            with self.subTest(data=data):
+                out = self.check(data)
+                self.assertEqual(out.returncode, 2, out.stdout)
+                self.assertNotIn("Traceback", out.stdout + out.stderr)
         self.assertEqual(run(OVERLAP, "/no/such/ONTOLOGY.md").returncode, 2)
+
+    def test_template_comments_are_ignored(self):
+        out = run(OVERLAP, ROOT / "skills" / "model-ontology" / "ONTOLOGY.template.md")
+        self.assertEqual(out.returncode, 2, out.stdout)
+
+
+class SkillReferenceTest(unittest.TestCase):
+    """Renaming or removing a skill must not leave dangling references."""
+
+    DOCS = [ROOT / "README.md", ROOT / ".github" / "copilot-instructions.md", *ROOT.glob("skills/*/*.md")]
+
+    def test_referenced_skills_exist(self):
+        skills = {p.name for p in (ROOT / "skills").iterdir() if p.is_dir()}
+        for doc in self.DOCS:
+            text = doc.read_text(encoding="utf-8")
+            for name in re.findall(r"`([a-z][a-z0-9-]+)` skill", text) + re.findall(r"(?<![\w-])skills/([a-z0-9-]+)/", text):
+                with self.subTest(doc=doc.relative_to(ROOT), skill=name):
+                    self.assertIn(name, skills)
+
+    def test_every_skill_is_in_readme(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for skill in (ROOT / "skills").iterdir():
+            if skill.is_dir():
+                self.assertIn(f"](./skills/{skill.name}/SKILL.md)", readme, skill.name)
 
 
 if __name__ == "__main__":

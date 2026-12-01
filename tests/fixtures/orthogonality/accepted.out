@@ -1,0 +1,3 @@
+WARN  derived-property: Issue.closed restates Issue.state = closed
+      fix: Drop the copy and filter on the original Property.
+Checked 2 Object Type(s), 2 Link Type(s), 3 Action Type(s): 1 warning(s), 0 note(s), 1 accepted.

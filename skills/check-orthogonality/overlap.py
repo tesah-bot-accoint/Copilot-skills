@@ -2,219 +2,289 @@
 """Find overlaps in an ONTOLOGY.md: places where two entries share a meaning or an effect.
 
 Usage: python3 overlap.py [path/to/ONTOLOGY.md]
-Read-only. Prints one finding per line as SEVERITY kind: message.
+Read-only. Prints one finding per line as "SEVERITY kind: message", then "  fix: ..." under it.
 Exit code 0 means no warnings (notes may still print), 1 means warnings to review,
-2 means a usage error. A clean run narrows the review; it doesn't prove the design is good.
-
-A bullet under "Flagged ambiguities" that contains "Accepted overlap:" and names
-entries silences findings that involve only those entries.
+2 means the file couldn't be read or held no Object or Action Types.
+A clean run narrows the review; it doesn't prove the design is good.
 """
 
 import re
 import sys
 from itertools import combinations
 
-# Every check and its severity lives here, so changing a rule means changing one line.
-SEVERITY = {
-    "shared-effect": "warn",  # two Action Types change the same Property or Link
-    "composite": "warn",  # an Action Type only repeats two or more others
-    "name-collision": "warn",  # an entry is named with a word another entry says to avoid
-    "avoid-collision": "warn",  # one avoided word points at two entries, so it can't be mapped
-    "derived-property": "warn",  # a Property restates a value of another Property
-    "property-is-link": "warn",  # a Property names another Object Type or a Link Type
-    "foreign-effect": "warn",  # an Action Type changes a Property of an Object it doesn't act on
-    "multi-effect": "note",  # an Action Type changes more than one thing
-    "unparsed-effect": "note",  # the Effects line names nothing this script recognizes
+# Every kind of finding: its severity and the fix to offer. Changing a rule's
+# severity or advice means changing its line here and nothing else.
+KINDS = {
+    "duplicate-entry": ("warn", "Merge the two entries, or rename one and add the old name to its Avoid list."),
+    "unknown-object": ("warn", "Set 'Acts on' to exactly one Object Type name from this file."),
+    "name-collision": ("warn", "Rename the entry, or remove the word from the other entry's Avoid list."),
+    "avoid-collision": ("warn", "Keep the word on one Avoid list, or qualify each use, e.g. 'bug (when it means a crash)'."),
+    "shared-effect": ("warn", "Merge the two Action Types, or narrow one so their Effects don't meet."),
+    "composite": ("warn", "Drop it and chain the parts, or keep it with an 'Accepted overlap:' bullet."),
+    "derived-property": ("warn", "Drop the copy and filter on the original Property."),
+    "property-is-link": ("warn", "Replace the Property with a Link Type between the two Object Types."),
+    "foreign-effect": ("warn", "Move the change to an Action Type on that Object, or change 'Acts on'."),
+    "multi-effect": ("note", "Fine if the changes always go together; otherwise split the Action Type."),
+    "unparsed-effect": ("note", "Name Properties in backticks and Links as '<name> link' so the change can be checked."),
+    "unknown-section": ("note", "Use the section names Object Types, Link Types, Action Types and Flagged ambiguities."),
 }
-ACCEPT_MARK = "accepted overlap:"
-LIFECYCLE = re.compile(r"\b(creates?|deletes?|removes? the)\b", re.IGNORECASE)
-BACKTICK = re.compile(r"`([^`]+)`")
+SECTIONS = {"object types", "link types", "action types", "flagged ambiguities"}
+ACCEPTED = re.compile(r"^[-*]\s+accepted overlaps?:", re.IGNORECASE)
+FIELD = re.compile(r"^[-*]\s+\**([A-Za-z ]+?)\**:\**\s*(.*)$")
 PROPERTY = re.compile(r"`(\w+)`\s*(?:\(([^)]*)\))?")
 
+CHECKS = []
 
-# ---------- parsing ----------
 
-def avoid_terms(value):
-    """'bug (when it means any Issue), PR (fine, but...)' -> ['bug', 'pr']"""
-    value = re.sub(r"\([^)]*\)", "", value)
-    return [t.strip().lower() for t in value.split(",") if t.strip()]
+def check(fn):
+    """Register a check. Each takes the parsed ontology and yields (kind, entries, message)."""
+    CHECKS.append(fn)
+    return fn
+
+
+def has(term, text):
+    """Whole-word, case-insensitive match that also works for terms like 'C++'."""
+    return re.search(rf"(?<!\w){re.escape(term)}(?!\w)", text, re.IGNORECASE) is not None
+
+
+# ---------- parsing: the only code that knows the Markdown layout ----------
+
+def strip_parens(text):
+    while True:
+        stripped = re.sub(r"\([^()]*\)", "", text)
+        if stripped == text:
+            return text
+        text = stripped
+
+
+def avoid_list(value):
+    """'bug (when it means any Issue), PR' -> [('bug', 'bug (when it means any issue)'), ('pr', 'pr')]"""
+    items, depth, cur = [], 0, ""
+    for ch in value:
+        depth += (ch == "(") - (ch == ")")
+        if ch == "," and depth == 0:
+            items.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    items.append(cur)
+    return [(strip_parens(i).strip().lower(), i.strip().lower()) for i in items if strip_parens(i).strip()]
+
+
+def resolve_object(text, objects):
+    """'Issues', 'issue (open ones)' -> 'Issue'; None if it names no Object Type."""
+    text = strip_parens(text).strip().lower()
+    for name in objects:
+        if text in (name.lower(), name.lower() + "s"):
+            return name
+    return None
 
 
 def parse(text):
-    """Return objects, links, actions and accepted-overlap sets from ontology Markdown."""
-    objects, actions, links, accepted = {}, {}, [], []
+    """Return a dict with entries (in order), objects, actions, links and accepted lines."""
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    onto = {"entries": [], "objects": {}, "actions": {}, "links": [], "accepted": [], "sections": []}
     section, entry = "", None
     for line in text.splitlines():
+        line = line.rstrip()
         if line.startswith("## "):
             section, entry = line[3:].strip().lower(), None
-            continue
-        if line.startswith("### "):
-            name = line[4:].strip()
-            entry = {"name": name, "fields": {}}
-            if section == "object types":
-                objects[name] = entry
-            elif section == "action types":
-                actions[name] = entry
-            continue
-        if section == "link types" and line.startswith("|"):
+            onto["sections"].append(line[3:].strip())
+        elif line.startswith("### ") and section in ("object types", "action types"):
+            entry = {"name": line[4:].strip(), "kind": section[:-6], "fields": {}}
+            onto["entries"].append(entry)
+            onto["objects" if section == "object types" else "actions"].setdefault(entry["name"], entry)
+        elif section == "link types" and line.startswith("|"):
             cells = [c.strip() for c in line.strip("|").split("|")]
             if len(cells) >= 3 and cells[0].lower() != "link" and not set(cells[0]) <= set("-: "):
-                links.append({"name": cells[0], "from": cells[1], "to": cells[2]})
-            continue
-        if section == "flagged ambiguities" and ACCEPT_MARK in line.lower():
-            accepted.append(line)
-            continue
-        m = re.match(r"^-\s*([A-Za-z ]+):\s*(.*)$", line)
-        if entry is not None and m:
+                onto["links"].append({"name": cells[0], "from": cells[1], "to": cells[2]})
+        elif section == "flagged ambiguities" and ACCEPTED.match(line):
+            onto["accepted"].append(line)
+        elif entry is not None and FIELD.match(line):
+            m = FIELD.match(line)
             entry["fields"][m[1].strip().lower()] = m[2].strip()
 
-    for obj in objects.values():
+    for obj in onto["objects"].values():
         obj["properties"] = {
             p: [v.strip().lower() for v in (kind or "").split("|")]
             for p, kind in PROPERTY.findall(obj["fields"].get("properties", ""))
         }
-        obj["avoid"] = avoid_terms(obj["fields"].get("avoid", ""))
-    for act in actions.values():
-        act["acts_on"] = act["fields"].get("acts on", "").strip()
-        act["avoid"] = avoid_terms(act["fields"].get("avoid", ""))
+        obj["avoid"] = avoid_list(obj["fields"].get("avoid", ""))
+    for act in onto["actions"].values():
+        act["acts_on_text"] = act["fields"].get("acts on", "")
+        act["acts_on"] = resolve_object(act["acts_on_text"], onto["objects"])
+        act["effects"] = act["fields"].get("effects", "")
+        act["avoid"] = avoid_list(act["fields"].get("avoid", ""))
+    return onto
 
-    names = sorted(list(objects) + list(actions), key=len, reverse=True)
-    return objects, links, actions, [named_in(line, names) for line in accepted]
 
+def footprint(act, onto):
+    """What an Action Type's Effects change: keys like 'Issue.state=closed', 'link tagged-with', 'Issue (create)'.
+    Also returns Properties of other Object Types it changes."""
+    effects, home = act["effects"], act["acts_on"]
+    own = onto["objects"].get(home, {}).get("properties", {})
+    links = {l["name"].lower() for l in onto["links"]}
+    keys, foreign = set(), []
+    for m in re.finditer(r"`([^`]+)`(?:\s+to\s+`?([\w-]+))?", effects):
+        token, value = m[1], m[2]
+        before = effects[: m.start()]
+        owner = next((o for o in onto["objects"] if o != home and re.search(rf"{re.escape(o)}'s\s*$", before)), None)
+        if token.lower() in links:
+            keys.add(f"link {token}")  # direction unknown when named in backticks
+        elif token in own and not owner:
+            keys.add(f"{home}.{token}" + (f"={value.lower()}" if value else ""))
+        else:
+            owners = [owner] if owner else [o for o, obj in onto["objects"].items() if token in obj["properties"]]
+            if owners and owners != [home]:
+                foreign.append((token, owners))
+    for clause in re.split(r"[;.]", effects):
+        removes = re.search(r"\b(removes?|deletes?|drops?|clears?)\b", clause, re.IGNORECASE)
+        for link in onto["links"]:
+            if re.search(rf"(?<!\w){re.escape(link['name'])}\s+links?\b", clause, re.IGNORECASE):
+                keys.add(f"link {link['name']} ({'remove' if removes else 'add'})")
+    subject = home or "?"
+    if re.search(r"\bcreates?\b(?![^;.]*\blinks?\b)", effects, re.IGNORECASE):
+        keys.add(f"{subject} (create)")
+    if home and re.search(rf"\b(deletes?|removes?)\s+(the\s+|an?\s+|this\s+)?{re.escape(home)}\b", effects, re.IGNORECASE):
+        keys.add(f"{subject} (delete)")
+    return keys, foreign
+
+
+# ---------- checks: each reads the parsed ontology only ----------
+
+@check
+def duplicates(onto):
+    seen = {}
+    for e in onto["entries"]:
+        key = e["name"].lower()
+        if key in seen:
+            yield "duplicate-entry", {e["name"]}, f"'{e['name']}' is defined twice (as {seen[key]} and {e['kind']} type)"
+        else:
+            seen[key] = f"{e['kind']} type"
+
+
+@check
+def sections(onto):
+    for s in onto["sections"]:
+        if s.lower() not in SECTIONS:
+            yield "unknown-section", set(), f"section '{s}' is not read by this checker"
+
+
+@check
+def names(onto):
+    """Within one kind (objects or actions), an avoided word must point one way only."""
+    for group, label in ((onto["objects"], "Object Type"), (onto["actions"], "Action Type")):
+        for a, b in combinations(group.values(), 2):
+            for x, y in ((a, b), (b, a)):
+                for term, _ in x["avoid"]:
+                    if has(term, y["name"]):
+                        yield ("name-collision", {x["name"], y["name"]},
+                               f"{label} '{y['name']}' uses '{term}', which '{x['name']}' says to avoid")
+            for full in sorted({f for _, f in a["avoid"]} & {f for _, f in b["avoid"]}):
+                yield ("avoid-collision", {a["name"], b["name"]},
+                       f"'{full}' is avoided by both '{a['name']}' and '{b['name']}', so it can't map to one entry")
+
+
+@check
+def properties(onto):
+    objects, links = onto["objects"], onto["links"]
+    targets = {o.lower().replace(" ", "_"): f"Object Type '{o}'" for o in objects}
+    targets.update({l["name"].lower().replace("-", "_"): f"Link Type '{l['name']}'" for l in links})
+    for obj in objects.values():
+        for p, values in obj["properties"].items():
+            base = re.sub(r"^(is|has)_", "", p)
+            if values == ["boolean"]:
+                for q, q_values in obj["properties"].items():
+                    if q != p and base in q_values:
+                        yield "derived-property", {obj["name"]}, f"{obj['name']}.{p} restates {obj['name']}.{q} = {base}"
+            named = [f"Object Type '{o}'" for o in objects if o != obj["name"] and any(has(o, v) for v in values)]
+            target = targets.get(base) or targets.get(base.rstrip("s")) or (named[0] if named else None)
+            if target and target != f"Object Type '{obj['name']}'":
+                yield "property-is-link", {obj["name"]}, f"{obj['name']}.{p} points at {target}"
+
+
+@check
+def action_targets(onto):
+    for act in onto["actions"].values():
+        if act["acts_on"] is None:
+            said = act["acts_on_text"] or "nothing"
+            yield "unknown-object", {act["name"]}, f"'{act['name']}' acts on {said!r}, which is not an Object Type here"
+
+
+@check
+def effects(onto):
+    prints = {}
+    for act in onto["actions"].values():
+        keys, foreign = footprint(act, onto)
+        prints[act["name"]] = keys
+        for token, owners in foreign:
+            yield ("foreign-effect", {act["name"]},
+                   f"'{act['name']}' acts on {act['acts_on'] or '?'} but changes {'/'.join(owners)}.{token}")
+        if not keys and not foreign and act["effects"]:
+            yield "unparsed-effect", {act["name"]}, f"'{act['name']}': can't tell what its Effects change"
+
+    parts_of = {}
+    for name, keys in prints.items():
+        parts = [o for o, k in prints.items() if o != name and k and k <= keys and k != keys]
+        if len(keys) >= 2 and len(parts) >= 2 and set().union(*(prints[p] for p in parts)) == keys:
+            parts_of[name] = parts
+            yield "composite", {name, *parts}, f"'{name}' only repeats {' + '.join(sorted(parts))}"
+        elif len(keys) >= 2:
+            yield "multi-effect", {name}, f"'{name}' changes {len(keys)} things: {', '.join(sorted(keys))}"
+
+    for a, b in combinations(prints, 2):
+        if b in parts_of.get(a, []) or a in parts_of.get(b, []):
+            continue  # already reported once as a composite
+        for key in sorted(prints[a] & prints[b]):
+            yield "shared-effect", {a, b}, f"'{a}' and '{b}' both change {key}"
+
+
+# ---------- running ----------
 
 def named_in(line, names):
     """Entry names in a line, longest first, so 'Label Issue' doesn't also count as 'Label' and 'Issue'."""
     found = set()
-    for name in names:
-        pattern = re.compile(rf"\b{re.escape(name)}\b", re.IGNORECASE)
-        if pattern.search(line):
+    for name in sorted(names, key=len, reverse=True):
+        if has(name, line):
             found.add(name)
-            line = pattern.sub(" ", line)
-    return found
-
-
-def footprint(act, objects, links):
-    """What an Action Type's Effects change: a set of keys, plus any foreign Properties."""
-    effects = act["fields"].get("effects", "")
-    own = objects.get(act["acts_on"], {}).get("properties", {})
-    keys, foreign = set(), []
-    for token in BACKTICK.findall(effects):
-        if token in own:
-            keys.add(f"{act['acts_on']}.{token}")
-        else:
-            owners = [o for o, obj in objects.items() if token in obj["properties"]]
-            if owners:
-                foreign.append((token, owners))
-    for link in links:
-        if re.search(rf"\b{re.escape(link['name'])}\b", effects, re.IGNORECASE):
-            keys.add(f"link {link['name']}")
-    if LIFECYCLE.search(effects):
-        keys.add(f"{act['acts_on']} (create/delete)")
-    return keys, foreign
-
-
-# ---------- checks ----------
-
-def word_in(term, name):
-    return re.search(rf"\b{re.escape(term)}\b", name.lower()) is not None
-
-
-def check_names(group, kind_label):
-    """Within one kind of entry (objects or actions), avoided words must point one way only."""
-    found = []
-    for a, b in combinations(group.values(), 2):
-        for x, y in ((a, b), (b, a)):
-            for term in x["avoid"]:
-                if word_in(term, y["name"]):
-                    found.append(("name-collision", {x["name"], y["name"]},
-                                  f"{kind_label} '{y['name']}' uses '{term}', which '{x['name']}' says to avoid"))
-        for term in sorted(set(a["avoid"]) & set(b["avoid"])):
-            found.append(("avoid-collision", {a["name"], b["name"]},
-                          f"'{term}' is avoided by both '{a['name']}' and '{b['name']}', so it can't map to one entry"))
-    return found
-
-
-def check_properties(objects, links):
-    found = []
-    object_keys = {o.lower().replace(" ", "_"): o for o in objects}
-    link_keys = {l["name"].lower().replace("-", "_"): l["name"] for l in links}
-    for obj in objects.values():
-        props = obj["properties"]
-        for p, values in props.items():
-            base = re.sub(r"^(is|has)_", "", p)
-            if values == ["boolean"]:
-                for q, q_values in props.items():
-                    if q != p and base in q_values:
-                        found.append(("derived-property", {obj["name"]},
-                                      f"{obj['name']}.{p} restates {obj['name']}.{q} = {base}"))
-            target = object_keys.get(base) or link_keys.get(base)
-            if target and target != obj["name"]:
-                found.append(("property-is-link", {obj["name"], target},
-                              f"{obj['name']}.{p} points at '{target}'; model it as a Link Type"))
-    return found
-
-
-def check_actions(actions, objects, links):
-    found = []
-    prints = {}
-    for act in actions.values():
-        keys, foreign = footprint(act, objects, links)
-        prints[act["name"]] = keys
-        for token, owners in foreign:
-            found.append(("foreign-effect", {act["name"], *owners},
-                          f"'{act['name']}' acts on {act['acts_on'] or '?'} but changes {'/'.join(owners)}.{token}"))
-        if not keys and act["fields"].get("effects"):
-            found.append(("unparsed-effect", {act["name"]},
-                          f"'{act['name']}': can't tell what its Effects change; name Properties in backticks or Links by name"))
-
-    composite_parts = {}
-    for name, keys in prints.items():
-        parts = [o for o, k in prints.items() if o != name and k and k <= keys]
-        if len(keys) >= 2 and len(parts) >= 2 and set().union(*(prints[p] for p in parts)) == keys:
-            composite_parts[name] = parts
-            found.append(("composite", {name, *parts},
-                          f"'{name}' only repeats {' + '.join(sorted(parts))}"))
-        elif len(keys) >= 2:
-            found.append(("multi-effect", {name},
-                          f"'{name}' changes {len(keys)} things: {', '.join(sorted(keys))}"))
-
-    for a, b in combinations(prints, 2):
-        if b in composite_parts.get(a, []) or a in composite_parts.get(b, []):
-            continue  # already reported once as a composite
-        for key in sorted(prints[a] & prints[b]):
-            found.append(("shared-effect", {a, b}, f"'{a}' and '{b}' both change {key}"))
+            line = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", " ", line, flags=re.IGNORECASE)
     return found
 
 
 def audit(text):
-    objects, links, actions, accepted = parse(text)
-    found = (
-        check_names(objects, "Object Type")
-        + check_names(actions, "Action Type")
-        + check_properties(objects, links)
-        + check_actions(actions, objects, links)
-    )
-    kept = [f for f in found if not any(f[1] <= ok for ok in accepted)]
-    return kept, len(found) - len(kept), (len(objects), len(links), len(actions))
+    """Return (findings, number accepted, parsed ontology). An overlap between two or more entries
+    is silenced by an 'Accepted overlap:' bullet that names all of them; single-entry findings never are."""
+    onto = parse(text)
+    found = [f for fn in CHECKS for f in fn(onto)]
+    names = list(onto["objects"]) + list(onto["actions"])
+    accepted = [named_in(line, names) for line in onto["accepted"]]
+    kept = [f for f in found if not (len(f[1]) >= 2 and any(f[1] <= ok for ok in accepted))]
+    return kept, len(found) - len(kept), onto
 
 
 def main(argv):
-    path = argv[0] if argv else "ONTOLOGY.md"
-    if len(argv) > 1:
+    if len(argv) > 1 or argv[:1] in (["-h"], ["--help"]):
         print(__doc__.strip())
         return 2
+    path = argv[0] if argv else "ONTOLOGY.md"
     try:
         text = open(path, encoding="utf-8").read()
-    except (FileNotFoundError, IsADirectoryError):
-        print(f"No ontology file at {path}.")
+    except (OSError, UnicodeDecodeError) as err:
+        print(f"Can't read {path}: {err}")
         return 2
-    found, silenced, (n_obj, n_link, n_act) = audit(text)
+    found, accepted, onto = audit(text)
+    if not onto["objects"] and not onto["actions"]:
+        print(f"No Object Types or Action Types found in {path}. Is it an ONTOLOGY.md with '## Object Types' "
+              "and '### <Name>' entries?")
+        return 2
     order = {"warn": 0, "note": 1}
-    for kind, _, message in sorted(found, key=lambda f: (order[SEVERITY[f[0]]], f[0], f[2])):
-        print(f"{SEVERITY[kind].upper():<5} {kind}: {message}")
-    warnings = sum(SEVERITY[k] == "warn" for k, _, _ in found)
-    print(f"Checked {n_obj} Object Type(s), {n_link} Link Type(s), {n_act} Action Type(s): "
-          f"{warnings} warning(s), {len(found) - warnings} note(s), {silenced} accepted.")
+    for kind, _, message in sorted(found, key=lambda f: (order[KINDS[f[0]][0]], f[0], f[2])):
+        severity, fix = KINDS[kind]
+        print(f"{severity.upper():<5} {kind}: {message}\n      fix: {fix}")
+    warnings = sum(KINDS[k][0] == "warn" for k, _, _ in found)
+    print(f"Checked {len(onto['objects'])} Object Type(s), {len(onto['links'])} Link Type(s), "
+          f"{len(onto['actions'])} Action Type(s): {warnings} warning(s), {len(found) - warnings} note(s), "
+          f"{accepted} accepted.")
     return 1 if warnings else 0
 
 

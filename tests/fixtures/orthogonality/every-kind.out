@@ -1,0 +1,33 @@
+WARN  avoid-collision: 'tag' is avoided by both 'Issue' and 'Person', so it can't map to one entry
+      fix: Keep the word on one Avoid list, or qualify each use, e.g. 'bug (when it means a crash)'.
+WARN  composite: 'Triage Issue' only repeats Assign Issue + Label Issue
+      fix: Drop it and chain the parts, or keep it with an 'Accepted overlap:' bullet.
+WARN  derived-property: Issue.closed restates Issue.state = closed
+      fix: Drop the copy and filter on the original Property.
+WARN  duplicate-entry: 'Issue' is defined twice (as object type and object type)
+      fix: Merge the two entries, or rename one and add the old name to its Avoid list.
+WARN  foreign-effect: 'Rename Person' acts on Issue but changes Person.login
+      fix: Move the change to an Action Type on that Object, or change 'Acts on'.
+WARN  name-collision: Action Type 'Archive Issue' uses 'archive', which 'Close Issue' says to avoid
+      fix: Rename the entry, or remove the word from the other entry's Avoid list.
+WARN  property-is-link: Issue.labels points at Link Type 'labels'
+      fix: Replace the Property with a Link Type between the two Object Types.
+WARN  property-is-link: Issue.owner points at Object Type 'Person'
+      fix: Replace the Property with a Link Type between the two Object Types.
+WARN  shared-effect: 'Assign Issue' and 'Escalate Issue' both change link assigned-to (add)
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+WARN  shared-effect: 'Close Issue' and 'Archive Issue' both change Issue.state=closed
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+WARN  shared-effect: 'Triage Issue' and 'Escalate Issue' both change link assigned-to (add)
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+WARN  unknown-object: 'Merge Ticket' acts on 'Tickets', which is not an Object Type here
+      fix: Set 'Acts on' to exactly one Object Type name from this file.
+NOTE  multi-effect: 'Escalate Issue' changes 2 things: Issue.state=open, link assigned-to (add)
+      fix: Fine if the changes always go together; otherwise split the Action Type.
+NOTE  unknown-section: section 'Glossary' is not read by this checker
+      fix: Use the section names Object Types, Link Types, Action Types and Flagged ambiguities.
+NOTE  unparsed-effect: 'Merge Ticket': can't tell what its Effects change
+      fix: Name Properties in backticks and Links as '<name> link' so the change can be checked.
+NOTE  unparsed-effect: 'Ping Issue': can't tell what its Effects change
+      fix: Name Properties in backticks and Links as '<name> link' so the change can be checked.
+Checked 2 Object Type(s), 2 Link Type(s), 9 Action Type(s): 12 warning(s), 4 note(s), 0 accepted.

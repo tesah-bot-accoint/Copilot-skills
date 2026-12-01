@@ -46,19 +46,19 @@ The helper scripts need Python 3 (standard library only). Without Python, the sk
 2. Ask something vague: **"Close the stale tickets."** Copilot maps "tickets" to Issue, asks what "stale" means if the ontology doesn't say, then runs the Close Issue action with a preview first.
 3. Work as usual. When you correct Copilot, it notes the correction in `MEMORY.md`.
 4. Now and then, ask: **"Consolidate memory."** Faded entries are dropped and proven ones are offered for the ontology.
-5. As the ontology grows, ask: **"Check the ontology for orthogonality."** Copilot flags overlapping names and Action Types that change the same thing, and asks how to untangle them. Try it with `python3 skills/check-orthogonality/overlap.py examples/issue-tracker/ONTOLOGY.md`.
+5. As the ontology grows, ask: **"Check the ontology for orthogonality."** Copilot flags overlapping names and Action Types that make the same change, and asks how to untangle them. Practise on the [orthogonality drill](./examples/orthogonality-drill/README.md).
 
 ## Skills
 
 | Skill | What it does |
 | --- | --- |
 | [resolve-terms](./skills/resolve-terms/SKILL.md) | Maps a request's nouns and verbs onto `ONTOLOGY.md`, and asks one question instead of guessing when a term is ambiguous or unknown. |
-| [apply-action](./skills/apply-action/SKILL.md) | Changes things only through a declared Action Type, after filling its parameters and checking its preconditions. |
+| [apply-action](./skills/apply-action/SKILL.md) | Changes things only through a declared Action Type, after filling its parameters, checking its preconditions and flagging side effects it doesn't declare. |
 | [model-ontology](./skills/model-ontology/SKILL.md) | Creates or extends `ONTOLOGY.md` by reading the code and interviewing you one question at a time. |
 | [remember](./skills/remember/SKILL.md) | Records facts, preferences, corrections and working patterns in `MEMORY.md`, and refreshes entries each time they prove useful. |
 | [consolidate-memory](./skills/consolidate-memory/SKILL.md) | Scores memory on a forgetting curve, drops what has faded, merges duplicates, and proposes long-lived entries for the ontology. |
 | [vet-skill](./skills/vet-skill/SKILL.md) | Quarantines and scans an outside skill for prompt injection and risky capabilities, and installs it only after you approve. |
-| [check-orthogonality](./skills/check-orthogonality/SKILL.md) | Audits `ONTOLOGY.md` so each name means one thing and each Action Type changes one thing, and checks a change for side effects beyond its declared Effects. |
+| [check-orthogonality](./skills/check-orthogonality/SKILL.md) | Audits `ONTOLOGY.md` for overlaps, so each name means one thing and each Action Type makes one change, and settles each one with you. |
 | [tone-mode](./skills/tone-mode/SKILL.md) | Switches between focused, exploratory, careful and default modes that set how terse, curious and cautious Copilot is. |
 
 ## The forgetting curve
@@ -88,11 +88,16 @@ python3 skills/consolidate-memory/score.py examples/issue-tracker/MEMORY.md --to
 .github/copilot-instructions.md rules for Copilot when working on this repo
 skills/<name>/SKILL.md          the skills, plus templates and helper scripts
 examples/issue-tracker/         a worked ONTOLOGY.md and MEMORY.md
+examples/orthogonality-drill/   an ontology with planted overlaps, and a drill for Copilot
 ONTOLOGY.md                     this repo's own ontology (the plugin uses its own method)
 tests/                          tests for the helper scripts
 ```
 
-Run the tests with `python3 -m unittest discover -s tests`.
+## Testing
+
+- **Scripts and repo checks:** `python3 -m unittest discover -s tests`. CI runs the same. The tests also fail if a skill named in any doc doesn't exist, or a skill is missing from the README.
+- **`overlap.py` golden files:** each ontology in `tests/fixtures/orthogonality/` and `examples/*/` is checked against its expected `.out` file. To add a case, add a `.md` there, run `UPDATE_GOLDEN=1 python3 -m unittest discover -s tests`, and read the new `.out` before committing it.
+- **Skill behaviour in Copilot:** follow the [orthogonality drill](./examples/orthogonality-drill/README.md), a scripted session with a pass condition for each step.
 
 ## Credits
 

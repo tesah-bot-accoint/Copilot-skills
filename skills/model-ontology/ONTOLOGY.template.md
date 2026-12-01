@@ -11,7 +11,7 @@ Keep entries short. Every name here is the one word Copilot uses in replies, cod
 ### Issue
 A unit of tracked work in GitHub Issues.
 - Primary key: `number`
-- Properties: `title` (string), `state` (open | closed), `labels` (list of Label)
+- Properties: `title` (string), `state` (open | closed)
 - Avoid: ticket, bug (when it means any Issue)
 -->
 
@@ -36,7 +36,7 @@ A unit of tracked work in GitHub Issues.
 - Acts on: Issue
 - Parameters: `reason` (completed | not_planned)
 - Submission criteria: the Issue's `state` is open
-- Effects: sets `state` to closed; adds a comment naming the reason
+- Effects: sets `state` to closed with `reason`
 - Avoid: resolve, kill, archive
 -->
 
