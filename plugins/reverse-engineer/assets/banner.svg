@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-labelledby="t">
+  <title id="t">Reverse Engineer: a pink detective desk with a magnifying glass wearing a bow</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe3ef"/><stop offset="1" stop-color="#ffc4dd"/></linearGradient>
+    <pattern id="dots" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="3" fill="#fff" opacity=".65"/><circle cx="26" cy="26" r="3" fill="#fff" opacity=".65"/></pattern>
+    <g id="bow"><path d="M0 0C-16-24-48-28-50-8S-22 18 0 4ZM0 0C16-24 48-28 50-8S22 18 0 4Z" fill="#e0457f"/><path d="M-4 4-20 36-6 30 0 8 6 30 20 36 4 4Z" fill="#c92f6b"/><circle r="9" cy="2" fill="#b0215a"/></g>
+    <path id="heart" d="M0 6C-12-8-26 4 0 24 26 4 12-8 0 6Z"/>
+    <path id="spark" d="M0-14 3-3 14 0 3 3 0 14-3 3-14 0-3-3Z" fill="#fff"/>
+  </defs>
+  <rect width="1200" height="300" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="300" rx="24" fill="url(#dots)"/>
+  <g transform="translate(200 128)">
+    <rect x="44" y="58" width="26" height="104" rx="13" transform="rotate(-42 57 58)" fill="#b0215a"/>
+    <circle r="84" fill="#fff" stroke="#e0457f" stroke-width="15"/>
+    <g fill="none" stroke-width="9" stroke-linecap="round"><path d="M-48-28H-10M6-28H34" stroke="#f08bb4"/><path d="M-32-4H22" stroke="#b0215a"/><path d="M-32 20H-6M10 20H40" stroke="#f08bb4"/><path d="M-48 44H4" stroke="#e0457f"/></g>
+    <use href="#bow" transform="translate(0 -88)"/>
+  </g>
+  <g fill="#7a1540" font-family="Georgia,'Times New Roman',serif">
+    <text x="390" y="140" font-size="68" font-weight="700" font-style="italic">Reverse Engineer</text>
+    <text x="394" y="192" font-size="30">She reads the code. She keeps the receipts.</text>
+  </g>
+  <use href="#heart" transform="translate(1060 56) scale(1.3)" fill="#e0457f"/>
+  <use href="#heart" transform="translate(1118 104) scale(.8)" fill="#f08bb4"/>
+  <use href="#heart" transform="translate(412 232)" fill="#e0457f"/>
+  <use href="#heart" transform="translate(458 232)" fill="#f08bb4"/>
+  <use href="#heart" transform="translate(504 232)" fill="#e0457f"/>
+  <use href="#spark" transform="translate(340 60)"/><use href="#spark" transform="translate(1100 230) scale(1.5)"/><use href="#spark" transform="translate(70 60) scale(1.3)"/><use href="#spark" transform="translate(900 226)"/>
+</svg>
