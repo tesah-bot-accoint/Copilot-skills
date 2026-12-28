@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="Copilot-skills, drawn as a cafe counter with a chalkboard menu">
+<defs><linearGradient id="wall" x2="0" y2="1"><stop stop-color="#24140d"/><stop offset="1" stop-color="#472a1b"/></linearGradient>
+<linearGradient id="glow" x2="0" y2="1"><stop stop-color="#ffd98a" stop-opacity=".38"/><stop offset="1" stop-color="#ffd98a" stop-opacity=".04"/></linearGradient></defs>
+<rect width="1200" height="320" rx="16" fill="url(#wall)"/>
+<path d="M800 0v34" stroke="#140b07" stroke-width="4"/>
+<path d="M766 68L670 262H930L834 68z" fill="url(#glow)"/>
+<circle cx="800" cy="68" r="11" fill="#ffe2a0"/><path d="M762 68a38 34 0 0 1 76 0z" fill="#b5532f"/><path d="M1040 0v14" stroke="#140b07" stroke-width="4"/>
+<path d="M1006 48L910 262H1170L1074 48z" fill="url(#glow)"/>
+<circle cx="1040" cy="48" r="11" fill="#ffe2a0"/><path d="M1002 48a38 34 0 0 1 76 0z" fill="#b5532f"/>
+<path d="M0 262h1200v42a16 16 0 0 1 -16 16h-1168a16 16 0 0 1 -16 -16z" fill="#8a5432"/><path d="M0 262h1200v9h-1200z" fill="#b87a4b"/>
+<g transform="translate(800 262) scale(1)">
+<path d="M-14 -92c-14 -16 14 -24 0 -42M14 -92c-14 -16 14 -24 0 -42" fill="none" stroke="#f3e3cb" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+<path d="M48 -62h14a18 18 0 0 1 0 36h-20" fill="none" stroke="#dcc3a0" stroke-width="9"/>
+<path d="M-52 -74h104v26a46 40 0 0 1 -46 40h-12a46 40 0 0 1 -46 -40z" fill="#f3e3cb"/>
+<ellipse cx="0" cy="-74" rx="52" ry="10" fill="#dcc3a0"/><ellipse cx="0" cy="-73" rx="44" ry="7" fill="#4a2817"/>
+<ellipse cx="0" cy="-4" rx="70" ry="7" fill="#dcc3a0"/></g><g transform="translate(1040 262)"><path d="M-70 0l10 -168h120l10 168" fill="none" stroke="#a86a3e" stroke-width="10"/><rect x="-66" y="-172" width="132" height="142" rx="5" fill="#1f2b26" stroke="#a86a3e" stroke-width="9"/>
+<g stroke="#f3e3cb" stroke-width="5" stroke-linecap="round"><path d="M-28 -146h56" stroke="#e9b872"/><path d="M-44 -118h50M28 -118h14M-44 -94h38M28 -94h14M-44 -70h54M28 -70h14"/></g></g>
+<text x="64" y="140" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="700" fill="#f8ead4">Copilot-skills</text>
+<text x="66" y="190" font-family="Georgia, 'Times New Roman', serif" font-size="27" font-style="italic" fill="#e9b872">Tell the barista what you mean.</text>
+</svg>

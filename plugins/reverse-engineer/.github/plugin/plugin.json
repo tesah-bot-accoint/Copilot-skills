@@ -1,0 +1,18 @@
+{
+  "name": "reverse-engineer",
+  "version": "0.1.0",
+  "description": "Recover a program's structure, behaviour, data model and documentation from its source code, with every requirement traced to a line of code.",
+  "author": {
+    "name": "tesah-bot-accoint"
+  },
+  "repository": "https://github.com/tesah-bot-accoint/Copilot-skills",
+  "homepage": "https://github.com/tesah-bot-accoint/Copilot-skills/tree/main/plugins/reverse-engineer",
+  "keywords": [
+    "reverse-engineering",
+    "documentation",
+    "legacy-code",
+    "architecture"
+  ],
+  "skills": "skills/",
+  "license": "MIT"
+}

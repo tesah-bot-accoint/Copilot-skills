@@ -7,6 +7,8 @@
 - `model-ontology` checks its draft for overlaps, and its Rules for entries cover shared changes, duplicated Properties and shared Avoid words. The template no longer shows a Property that should be a Link Type.
 - Add golden-file tests for `overlap.py`, tests that every referenced skill exists and is in the README, and the `examples/orthogonality-drill/` session for testing the skills in Copilot.
 - Add a guide to the skill, `docs/check-orthogonality.md`.
+- Add a second plugin, `reverse-engineer`, in `plugins/`: recovers structure, functionality, data flow, control flow, data models and documentation from source code. Installed through the new `.github/plugin/marketplace.json`; the `ontology` plugin is unchanged.
+- Give the README a cafe lounge theme, with a banner in `assets/`.
 
 ## 0.3.0 (2026-11-15)
 
