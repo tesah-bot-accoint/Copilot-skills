@@ -1,0 +1,10 @@
+# Weekly pull requests for outdated dependencies, grouped to keep the number down.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
