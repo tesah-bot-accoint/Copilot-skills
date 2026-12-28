@@ -447,7 +447,8 @@ def control_flow(db):
 
 
 def _word(s):
-    return re.sub(r"\W+", "_", s).strip("_") or "x"
+    word = re.sub(r"\W+", "_", s).strip("_") or "x"
+    return f"n{word}" if word[0].isdigit() else word  # Mermaid names can't start with a digit
 
 
 def data_structures(db):

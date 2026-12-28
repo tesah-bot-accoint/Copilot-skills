@@ -110,6 +110,11 @@ class RevkitTest(unittest.TestCase):
         self.assertEqual([(x["to"], x["declared"]) for x in tables["vip"]["links"]], [("customers", True)])
         self.assertIn("kind of customers", tables["vip"]["general"][0])
 
+    def test_odd_columns_do_not_break_the_diagram(self):
+        root, db, _ = self.scan({"a.sql": "CREATE TABLE t (id INT PRIMARY KEY, note VARCHAR(9),2, [2fa] INT);"})
+        self.assertEqual([c["name"] for c in db["tables"][0]["columns"]], ["id", "note", "2fa"])
+        self.assertIn("INT n2fa", (root / "reverse-engineering/generated/07-data-structures.md").read_text(encoding="utf-8"))
+
     def test_brace_languages(self):
         _, db, rs = self.scan({
             "Shape.java": '''public class Shape extends Base<Map<String, Integer>> implements Drawable {

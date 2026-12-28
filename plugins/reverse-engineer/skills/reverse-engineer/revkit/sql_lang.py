@@ -65,7 +65,7 @@ def schema(chunks):
                     _constraint(t, item)
                     continue
                 c = re.match(rf"{NAME}\s*(\w+(?:\s*\([^)]*\))?)?(.*)", item, re.S)
-                if c:
+                if c and not c[1].isdigit():  # a stray number is a typo, not a column
                     t["columns"].append({"name": c[1], "type": c[2] or "", "required": bool(re.search(r"\bNOT\s+NULL\b", item, re.I))})
                     _constraint(t, item, c[1])
             tables.setdefault(t["name"].lower(), t)
