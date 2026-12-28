@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a second plugin, `reverse-engineer`, in `plugins/`: recovers structure, functionality, data flow, control flow, data models and documentation from source code. Installed through the new `.github/plugin/marketplace.json`; the `ontology` plugin is unchanged.
 - Give the README a cafe lounge theme, with a banner in `assets/`.
 
 ## 0.3.0 (2026-11-15)

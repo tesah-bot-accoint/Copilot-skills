@@ -63,6 +63,15 @@ The helper scripts need Python 3 (standard library only). Without Python, the sk
 | [vet-skill](./skills/vet-skill/SKILL.md) | Quarantines and scans an outside skill for prompt injection and risky capabilities, and installs it only after you approve. |
 | [tone-mode](./skills/tone-mode/SKILL.md) | Switches between focused, exploratory, careful and default modes that set how terse, curious and cautious Copilot is. |
 
+## 🎀 Also at the counter: reverse-engineer
+
+A separate plugin for code nobody can explain any more. It reads a codebase without running it, then gives Copilot the diagrams, decision tables and data models it needs to write the missing documentation, with a source line behind every requirement. See [its README](./plugins/reverse-engineer/README.md).
+
+```sh
+copilot plugin marketplace add tesah-bot-accoint/Copilot-skills
+copilot plugin install reverse-engineer@copilot-skills
+```
+
 ## 🫖 Coffee goes cold: the forgetting curve
 
 _A regular's order stays fresh in mind. One from months ago fades._
@@ -91,6 +100,7 @@ python3 skills/consolidate-memory/score.py examples/issue-tracker/MEMORY.md --to
 .github/plugin/plugin.json      plugin manifest
 .github/copilot-instructions.md rules for Copilot when working on this repo
 skills/<name>/SKILL.md          the skills, plus templates and helper scripts
+plugins/reverse-engineer/       a second plugin, with its own manifest and skill
 examples/issue-tracker/         a worked ONTOLOGY.md and MEMORY.md
 ONTOLOGY.md                     this repo's own ontology (the plugin uses its own method)
 tests/                          tests for the helper scripts

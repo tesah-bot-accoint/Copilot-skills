@@ -1,0 +1,14 @@
+{
+  "name": "copilot-skills",
+  "owner": {
+    "name": "tesah-bot-accoint"
+  },
+  "plugins": [
+    {
+      "name": "reverse-engineer",
+      "description": "Recover a program's structure, behaviour, data model and documentation from its source code.",
+      "version": "0.1.0",
+      "source": "./plugins/reverse-engineer"
+    }
+  ]
+}
