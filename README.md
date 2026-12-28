@@ -1,3 +1,5 @@
+<img src="./assets/cafe-banner.svg" alt="Copilot-skills: a cafe counter with a chalkboard menu" width="100%">
+
 # Copilot-skills: an ontology plugin for GitHub Copilot
 
 [![test](https://github.com/tesah-bot-accoint/Copilot-skills/actions/workflows/test.yml/badge.svg)](https://github.com/tesah-bot-accoint/Copilot-skills/actions/workflows/test.yml)
@@ -5,11 +7,13 @@
 
 **Stop Copilot from guessing what you mean.**
 
+A good barista knows that "the usual" means a flat white, and asks when they aren't sure. This plugin teaches Copilot to do the same with your project.
+
 Ask an AI coding agent to "close the stale tickets" and it has to guess: which tickets, what counts as stale, close how? This plugin gives Copilot a small, explicit model of your project (an ontology) and a memory that learns from use, so it maps vague requests onto defined terms, asks one sharp question when it can't, and changes things only through actions you've declared.
 
 It's a neurosymbolic setup in miniature. The language model handles the fuzzy part (understanding what you said); a plain Markdown ontology supplies the symbolic part (what words mean and what's allowed).
 
-## How it works
+## ☕ Behind the counter: how it works
 
 ```mermaid
 flowchart LR
@@ -23,12 +27,12 @@ flowchart LR
     M -- "consolidate-memory<br/>proven entries" --> O
 ```
 
-Two files per project, with different jobs:
+Two files per project, with different jobs. Think of them as the printed menu and the barista's notebook of regulars:
 
 - **`ONTOLOGY.md`, the fixed half.** Modeled on the Palantir Ontology: **Object Types** (the things, with their Properties), **Link Types** (typed relationships) and **Action Types** (the only sanctioned ways to change things, each with parameters, preconditions and effects). Synonyms to avoid and settled ambiguities live here too.
 - **`MEMORY.md`, the fluid half.** Corrections, preferences and approaches that worked. Copilot writes it freely. Each entry fades on a forgetting curve unless it keeps being used; the ones that prove themselves are proposed for the ontology.
 
-## Install
+## 🚪 Come on in: install
 
 Requires [GitHub Copilot CLI](https://docs.github.com/copilot/concepts/agents/copilot-cli/about-cli-plugins).
 
@@ -40,14 +44,14 @@ Update with `copilot plugin update ontology`; remove with `copilot plugin uninst
 
 The helper scripts need Python 3 (standard library only). Without Python, the skills fall back to applying the same rules by hand.
 
-## Quick start
+## 🛎️ Your first order: quick start
 
 1. In your project, ask Copilot: **"Set up an ontology for this repo."** It reads your code, drafts `ONTOLOGY.md`, and asks you one question at a time where things are unclear. Or start from the [issue-tracker example](./examples/issue-tracker/ONTOLOGY.md).
 2. Ask something vague: **"Close the stale tickets."** Copilot maps "tickets" to Issue, asks what "stale" means if the ontology doesn't say, then runs the Close Issue action with a preview first.
 3. Work as usual. When you correct Copilot, it notes the correction in `MEMORY.md`.
 4. Now and then, ask: **"Consolidate memory."** Faded entries are dropped and proven ones are offered for the ontology.
 
-## Skills
+## 📋 The menu: skills
 
 | Skill | What it does |
 | --- | --- |
@@ -59,7 +63,9 @@ The helper scripts need Python 3 (standard library only). Without Python, the sk
 | [vet-skill](./skills/vet-skill/SKILL.md) | Quarantines and scans an outside skill for prompt injection and risky capabilities, and installs it only after you approve. |
 | [tone-mode](./skills/tone-mode/SKILL.md) | Switches between focused, exploratory, careful and default modes that set how terse, curious and cautious Copilot is. |
 
-## The forgetting curve
+## 🫖 Coffee goes cold: the forgetting curve
+
+_A regular's order stays fresh in mind. One from months ago fades._
 
 Each memory entry records when it was first and last used and how often. Its retention is
 
@@ -73,13 +79,13 @@ so every use makes it fade more slowly. Entries below R = 0.2 are forgotten, pin
 python3 skills/consolidate-memory/score.py examples/issue-tracker/MEMORY.md --today 2026-11-15
 ```
 
-## Safety
+## 🧯 House rules: safety
 
 - `ONTOLOGY.md` is never changed without your approval, including by consolidation.
 - Changes go through declared actions with a preview; destructive or bulk changes wait for confirmation.
 - Outside skills go through `vet-skill`: quarantine, a scan for instruction overrides, self-spreading text, hidden characters, pipe-to-shell and network calls ([scan.py](./skills/vet-skill/scan.py)), a full read, and your approval. A clean scan narrows the review; it isn't proof of safety.
 
-## Repo layout
+## 🗄️ The back room: repo layout
 
 ```
 .github/plugin/plugin.json      plugin manifest
@@ -92,7 +98,7 @@ tests/                          tests for the helper scripts
 
 Run the tests with `python3 -m unittest discover -s tests`.
 
-## Credits
+## 🤎 Thanks to our roasters: credits
 
 - The ontology structure (Object, Link and Action Types) follows the concepts of the [Palantir Foundry Ontology](https://www.palantir.com/docs/foundry/ontology/overview/). This project isn't affiliated with Palantir.
 - The fixed-rules versus fluid-memory split, decay-based consolidation and skill quarantine are adapted from ideas shared by the authors of [Bitterbot](https://github.com/Bitterbot-AI/bitterbot-desktop). No code is copied from it.
