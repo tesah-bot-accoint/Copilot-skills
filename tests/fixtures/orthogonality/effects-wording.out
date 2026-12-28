@@ -1,0 +1,27 @@
+WARN  composite: 'Boost Issue' only repeats Assign Issue + Escalate Issue
+      fix: Drop it and chain the parts, or keep it with an 'Accepted overlap:' bullet.
+WARN  composite: 'Bump Issue' only repeats Assign Issue + Escalate Issue
+      fix: Drop it and chain the parts, or keep it with an 'Accepted overlap:' bullet.
+WARN  composite: 'Relabel Issue' only repeats Label Issue + Unlabel Issue
+      fix: Drop it and chain the parts, or keep it with an 'Accepted overlap:' bullet.
+WARN  foreign-effect: 'Retire Assignee' acts on Issue but changes Person.state
+      fix: Move the change to an Action Type on that Object, or change 'Acts on'.
+WARN  name-collision: Object Type 'C++ Library' uses 'c++', which 'Package' says to avoid
+      fix: Rename the entry, or remove the word from the other entry's Avoid list.
+WARN  property-is-link: Issue.persons points at Object Type 'Person'
+      fix: Replace the Property with a Link Type between the two Object Types.
+WARN  shared-effect: 'Bump Issue' and 'Boost Issue' both change Issue.priority=high
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+WARN  shared-effect: 'Bump Issue' and 'Boost Issue' both change link assigned-to (add)
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+WARN  shared-effect: 'Prioritize Issue' and 'Boost Issue' both change Issue.priority
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+WARN  shared-effect: 'Prioritize Issue' and 'Bump Issue' both change Issue.priority
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+WARN  shared-effect: 'Prioritize Issue' and 'Escalate Issue' both change Issue.priority
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+WARN  shared-effect: 'Relabel Issue' and 'Clear Labels' both change link tagged-with (remove)
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+WARN  shared-effect: 'Unlabel Issue' and 'Clear Labels' both change link tagged-with (remove)
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+Checked 4 Object Type(s), 2 Link Type(s), 13 Action Type(s): 13 warning(s), 0 note(s), 0 accepted.

@@ -1,0 +1,11 @@
+WARN  composite: 'Archive Issue' only repeats Close Issue + Label Issue
+      fix: Drop it and chain the parts, or keep it with an 'Accepted overlap:' bullet.
+WARN  composite: 'Triage Issue' only repeats Assign Issue + Label Issue
+      fix: Drop it and chain the parts, or keep it with an 'Accepted overlap:' bullet.
+WARN  derived-property: Pull Request.merged restates Pull Request.state = merged
+      fix: Drop the copy and filter on the original Property.
+WARN  name-collision: Action Type 'Archive Issue' uses 'archive', which 'Close Issue' says to avoid
+      fix: Rename the entry, or remove the word from the other entry's Avoid list.
+WARN  shared-effect: 'Archive Issue' and 'Triage Issue' both change link tagged-with (add)
+      fix: Merge the two Action Types, or narrow one so their Effects don't meet.
+Checked 4 Object Type(s), 4 Link Type(s), 5 Action Type(s): 5 warning(s), 0 note(s), 0 accepted.

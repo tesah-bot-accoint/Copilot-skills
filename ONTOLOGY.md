@@ -41,7 +41,7 @@ One line of a `MEMORY.md`, with first-use date, last-use date, use count and an 
 - Acts on: Skill
 - Parameters: `name`, `description`, `source` (written here | outside)
 - Submission criteria: no Skill with that name exists; an outside Skill has passed `vet-skill` and been approved
-- Effects: creates `skills/<name>/SKILL.md`; adds a row to the README's Skills table; adds a CHANGELOG entry under Unreleased
+- Effects: creates `skills/<name>/SKILL.md`; adds a row to the README's Skills table; adds a CHANGELOG entry under Unreleased; names the Skill in `plugin.json`'s description when it adds a capability; adds a hand-off line to each existing Skill that calls it
 - Avoid: install (that is what users do with the Plugin)
 
 ### Release Plugin

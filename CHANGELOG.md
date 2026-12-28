@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add `check-orthogonality`: audit `ONTOLOGY.md` for duplicate entries, clashing names, Action Types that make the same change or only chain others, and Properties that restate each other or should be Link Types (`overlap.py`, each finding with its fix).
+- `apply-action` now lists a scripted change's side effects and settles them before its preview.
+- `model-ontology` checks its draft for overlaps, and its Rules for entries cover shared changes, duplicated Properties and shared Avoid words. The template no longer shows a Property that should be a Link Type.
+- Add golden-file tests for `overlap.py`, tests that every referenced skill exists and is in the README, and the `examples/orthogonality-drill/` session for testing the skills in Copilot.
+- Add a guide to the skill, `docs/check-orthogonality.md`.
 - Add a second plugin, `reverse-engineer`, in `plugins/`: recovers structure, functionality, data flow, control flow, data models and documentation from source code. Installed through the new `.github/plugin/marketplace.json`; the `ontology` plugin is unchanged.
 - Give the README a cafe lounge theme, with a banner in `assets/`.
 
